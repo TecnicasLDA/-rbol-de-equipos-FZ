@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Árbol de Equipos Industriales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilos personalizados para el árbol */
+        .tree-item {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tree-item:hover {
+            background-color: #f3f4f6;
+        }
+        .tree-item.active {
+            background-color: #dbeafe;
+            font-weight: 600;
+        }
+        .tree-children {
+            display: none;
+            margin-left: 20px;
+        }
+        .tree-children.expanded {
+            display: block;
+        }
+        .tree-toggle {
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .tree-toggle.expanded {
+            transform: rotate(90deg);
+        }
+        .sidebar {
+            transition: none;
+            position: relative;
+        }
+        .sidebar.collapsed {
+            width: 0 !important;
+            min-width: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .sidebar.resizing {
+            user-select: none;
+        }
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 5px;
+            height: 100%;
+            cursor: col-resize;
+            background: transparent;
+            z-index: 10;
+        }
+        .resize-handle:hover {
+            background: #3b82f6;
+        }
+        .resize-handle.active {
+            background: #2563eb;
+        }
+        .node-card {
+            transition: all 0.3s;
+        }
+        .node-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .canvas-line {
+            stroke: #94a3b8;
+            stroke-width: 2;
+            fill: none;
+        }
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .search-result-item {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .search-result-item:hover {
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin text-4xl text-blue-600"></i>
+            <p class="mt-4 text-gray-600">Cargando datos...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-full mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button id="toggleSidebar" class="text-gray-600 hover:text-gray-900 focus:outline-none">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-industry mr-2"></i>Árbol de Equipos Industriales
+                    </h1>
+                </div>
+                
+                <!-- Búsqueda -->
+                <div class="relative w-96">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Buscar por ID, denominación o código..."
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                    <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+                    <!-- Resultados de búsqueda -->
+                    <div id="searchResults" class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg max-h-96 overflow-y-auto hidden z-50">
+                    </div>
+                </div>
+
+                <!-- Estadísticas -->
+                <div id="statsContainer" class="text-sm text-gray-600">
+                    <i class="fas fa-database mr-1"></i>
+                    <span id="totalEquipos">0</span> equipos
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex h-[calc(100vh-73px)]">
+        <!-- Sidebar: Explorador de Árbol -->
+        <aside id="sidebar" class="sidebar w-80 bg-white border-r border-gray-200 overflow-y-auto">
+            <div class="resize-handle" id="resizeHandle"></div>
+            <div class="p-4">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-folder-tree mr-2"></i>Explorador Jerárquico
+                </h2>
+                <div id="treeContainer" class="text-sm">
+                    <!-- El árbol se generará dinámicamente aquí -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-6">
+            <div id="nodoContainer">
+                <!-- Breadcrumbs -->
+                <nav id="breadcrumbs" class="mb-6 flex items-center space-x-2 text-sm text-gray-600">
+                    <i class="fas fa-home"></i>
+                    <span class="text-gray-400">/</span>
+                    <span class="text-gray-400">Selecciona un equipo del árbol lateral</span>
+                </nav>
+
+                <!-- Canvas Visual -->
+                <div class="bg-white rounded-lg shadow-md p-8 mb-6">
+                    <div id="visualCanvas" class="relative min-h-[400px] flex items-center justify-center">
+                        <div class="text-center text-gray-400">
+                            <i class="fas fa-diagram-project text-5xl mb-4"></i>
+                            <p class="text-lg">Selecciona un equipo para ver su contexto visual</p>
+                            <p class="text-sm mt-2">Usa el explorador lateral o el buscador</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel de Detalles -->
+                <div id="detailsPanel" class="bg-white rounded-lg shadow-md p-6 hidden">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                        <i class="fas fa-info-circle mr-2"></i>Información Técnica
+                    </h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">ID Principal</label>
+                            <p id="detailId" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">Nivel</label>
+                            <p id="detailNivel" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                        <div class="col-span-2">
+                            <label class="text-sm font-medium text-gray-600">Denominación</label>
+                            <p id="detailDenominacion" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                        <div class="col-span-2">
+                            <label class="text-sm font-medium text-gray-600">Denominación Adicional</label>
+                            <p id="detailDenominacionAdicional" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">Número de Unidad</label>
+                            <p id="detailNroUnidad" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">ID Padre</label>
+                            <p id="detailParentId" class="text-lg text-gray-900 mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

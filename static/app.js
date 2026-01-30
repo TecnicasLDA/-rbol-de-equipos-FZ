@@ -6,16 +6,74 @@ let currentEquipoId = null;
 let sidebarCollapsed = false;
 let isResizing = false;
 let sidebarWidth = 320; // 80 * 4 = 320px (w-80 en Tailwind)
+let isMobile = window.innerWidth <= 768;
 
 // =====================
 // INICIALIZACIÓN
 // =====================
 document.addEventListener('DOMContentLoaded', async () => {
+    checkMobile();
     setupEventListeners();
     setupSidebarResize();
     await loadInitialData();
     hideLoading();
 });
+
+// Detectar cambios en el tamaño de la ventana
+window.addEventListener('resize', () => {
+    const wasMobile = isMobile;
+    checkMobile();
+    
+    // Si cambiamos de móvil a desktop o viceversa, resetear sidebar
+    if (wasMobile !== isMobile) {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        
+        if (isMobile) {
+            sidebar.classList.remove('collapsed');
+            overlay.classList.remove('active');
+        } else {
+            sidebar.classList.remove('mobile-open');
+            overlay.classList.remove('active');
+        }
+    }
+});
+
+// =====================
+// FUNCIONES MÓVIL
+// =====================
+function checkMobile() {
+    isMobile = window.innerWidth <= 768;
+}
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    
+    if (isMobile) {
+        // En móvil: toggle clase mobile-open y overlay
+        sidebar.classList.toggle('mobile-open');
+        overlay.classList.toggle('active');
+    } else {
+        // En desktop: comportamiento original
+        sidebarCollapsed = !sidebarCollapsed;
+        sidebar.classList.toggle('collapsed');
+        
+        const toggleBtn = document.getElementById('toggleSidebar');
+        toggleBtn.innerHTML = sidebarCollapsed 
+            ? '<i class="fas fa-bars text-xl"></i>' 
+            : '<i class="fas fa-bars text-xl"></i>';
+    }
+}
+
+function closeMobileSidebar() {
+    if (isMobile) {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        sidebar.classList.remove('mobile-open');
+        overlay.classList.remove('active');
+    }
+}
 
 // =====================
 // CONFIGURACIÓN DE EVENTOS
@@ -23,6 +81,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 function setupEventListeners() {
     // Toggle sidebar
     document.getElementById('toggleSidebar').addEventListener('click', toggleSidebar);
+    
+    // Cerrar sidebar al hacer clic en overlay (móvil)
+    document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
     
     // Búsqueda
     const searchInput = document.getElementById('searchInput');
@@ -118,7 +179,11 @@ function renderTree(nodes, container, level = 0) {
         contentDiv.appendChild(badge);
         
         // Click en el item
-        contentDiv.addEventListener('click', () => selectEquipo(node.id));
+        contentDiv.addEventListener('click', () => {
+            selectEquipo(node.id);
+            // Cerrar sidebar en móvil después de seleccionar
+            closeMobileSidebar();
+        });
         
         itemDiv.appendChild(contentDiv);
         
@@ -382,6 +447,8 @@ function renderSearchResults(results) {
             selectEquipo(result.id);
             container.classList.add('hidden');
             document.getElementById('searchInput').value = '';
+            // Cerrar sidebar en móvil después de seleccionar
+            closeMobileSidebar();
         });
         
         container.appendChild(item);
@@ -393,13 +460,12 @@ function renderSearchResults(results) {
 // =====================
 // SIDEBAR
 // =====================
-function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    sidebar.classList.toggle('collapsed');
-    sidebarCollapsed = !sidebarCollapsed;
-}
+// Función duplicada eliminada - ya existe versión mejorada arriba
 
 function setupSidebarResize() {
+    // Solo habilitar resize en desktop
+    if (isMobile) return;
+    
     const sidebar = document.getElementById('sidebar');
     const resizeHandle = document.getElementById('resizeHandle');
     

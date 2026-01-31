@@ -137,19 +137,8 @@
             }
             
             /* Header responsive */
-            header .flex {
-                flex-wrap: wrap;
-                gap: 0.5rem;
-            }
-            
             header h1 {
                 font-size: 1.25rem;
-            }
-            
-            /* Búsqueda a ancho completo en móvil */
-            .search-container {
-                width: 100%;
-                order: 3;
             }
             
             /* Estadísticas más compactas */
@@ -200,7 +189,7 @@
     <!-- Header -->
     <header class="bg-white shadow-md">
         <div class="max-w-full mx-auto px-3 md:px-6 py-3 md:py-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 <div class="flex items-center space-x-2 md:space-x-4">
                     <button id="toggleSidebar" class="text-gray-600 hover:text-gray-900 focus:outline-none p-2">
                         <i class="fas fa-bars text-xl"></i>
@@ -210,24 +199,27 @@
                     </h1>
                 </div>
                 
-                <!-- Estadísticas -->
-                <div id="statsContainer" class="text-xs md:text-sm text-gray-600">
-                    <i class="fas fa-database mr-1"></i>
-                    <span id="totalEquipos">0</span> equipos
-                </div>
-            </div>
-            
-            <!-- Búsqueda - Segunda fila en móvil -->
-            <div class="search-container relative w-full md:w-96 mt-3 md:mt-0 md:absolute md:top-1/2 md:left-1/2 md:transform md:-translate-x-1/2 md:-translate-y-1/2">
-                <input 
-                    type="text" 
-                    id="searchInput" 
-                    placeholder="Buscar..."
-                    class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
-                <!-- Resultados de búsqueda -->
-                <div id="searchResults" class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg max-h-96 overflow-y-auto hidden z-50">
+                <!-- Búsqueda y Estadísticas -->
+                <div class="flex items-center gap-4">
+                    <!-- Búsqueda -->
+                    <div class="search-container relative w-full md:w-96 flex-1 md:flex-none">
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="Buscar..."
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                        <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+                        <!-- Resultados de búsqueda -->
+                        <div id="searchResults" class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg max-h-96 overflow-y-auto hidden z-50">
+                        </div>
+                    </div>
+                    
+                    <!-- Estadísticas -->
+                    <div id="statsContainer" class="text-xs md:text-sm text-gray-600 whitespace-nowrap">
+                        <i class="fas fa-database mr-1"></i>
+                        <span id="totalEquipos">0</span> equipos
+                    </div>
                 </div>
             </div>
         </div>
